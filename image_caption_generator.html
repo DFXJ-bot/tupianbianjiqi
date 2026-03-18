@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片字幕生成器</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎨</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        #image-upload {
+            display: block;
+            margin-bottom: 10px;
+        }
+        
+        #drop-area {
+            border: 2px dashed #ddd;
+            border-radius: 5px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        
+        #drop-area:hover, #drop-area.dragover {
+            border-color: #4CAF50;
+            background-color: #f9f9f9;
+        }
+        
+        #drop-area p {
+            opacity: 0.3;
+            margin-bottom: 15px;
+        }
+        
+        #drop-area input[type="file"] {
+            display: inline-block;
+            color: transparent;
+        }
+        
+        #drop-area input[type="file"]::-webkit-file-upload-button {
+            color: initial;
+        }
+        
+        #image-preview {
+            max-width: 100%;
+            max-height: 300px;
+            margin-top: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        
+        #caption-text {
+            width: 100%;
+            height: 150px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            resize: vertical;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+        }
+        
+        #font-family, #watermark-text {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        input[type="range"] {
+            width: 70%;
+            margin-right: 10px;
+        }
+        
+        #font-size-value, #caption-height-value, #opacity-value {
+            font-weight: bold;
+            color: #4CAF50;
+        }
+        
+        #generate-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        #generate-btn:hover {
+            background-color: #45a049;
+        }
+        
+        #result-container {
+            margin-top: 30px;
+            position: relative;
+            max-width: 100%;
+            overflow: hidden;
+        }
+        
+        /* 移除了caption-image样式，因为现在使用内联样式控制图片显示 */
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>图片字幕生成器</h1>
+        
+        <div class="form-group">
+            <label for="image-upload">选择图片：</label>
+            <div id="drop-area">
+                <p>拖拽图片到这里，或者点击下方按钮选择文件</p>
+                <div style="margin-top: 10px; display: flex; justify-content: center; align-items: center; gap: 10px;">
+                    <input type="file" id="image-upload" accept="image/*">
+                    <div id="file-name" style="font-weight: bold; color: #000;">未选择任何文件</div>
+                    <button id="delete-file-btn" style="display: none; padding: 5px 15px; background-color: #f44336; color: white; border: none; border-radius: 3px; cursor: pointer;">删除</button>
+                </div>
+            </div>
+            <img id="image-preview" src="" alt="图片预览" style="display: none;">
+        </div>
+        
+        <div class="form-group">
+            <label for="caption-text">输入字幕（每行一条）：</label>
+            <textarea id="caption-text" placeholder="请输入字幕，每行一条..."></textarea>
+        </div>
+        
+        <div class="form-group">
+            <label for="font-family">字体样式：</label>
+            <select id="font-family">
+                <option value="Arial">Arial</option>
+                <option value="'Microsoft YaHei'">微软雅黑</option>
+                <option value="'SimSun'">宋体</option>
+                <option value="'SimHei'">黑体</option>
+                <option value="'KaiTi'">楷体</option>
+                <option value="'Times New Roman'">Times New Roman</option>
+                <option value="'Courier New'">Courier New</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label for="font-size">文字大小：</label>
+            <input type="range" id="font-size" min="8" max="72" value="20">
+            <span id="font-size-value">20px</span>
+        </div>
+        
+        <div class="form-group">
+            <label for="caption-height">字幕区域高度：</label>
+            <input type="range" id="caption-height" min="20" max="150" value="40">
+            <span id="caption-height-value">40px</span>
+        </div>
+        
+        <div class="form-group">
+            <label for="opacity">字幕区域透明度：</label>
+            <input type="range" id="opacity" min="0.1" max="1.0" step="0.1" value="0.5">
+            <span id="opacity-value">0.5</span>
+        </div>
+        
+        <div class="form-group">
+            <label for="font-color">字体颜色：</label>
+            <input type="color" id="font-color" value="#ffffff">
+        </div>
+        
+        <div class="form-group">
+            <label for="font-bold">
+                <input type="checkbox" id="font-bold"> 字体加粗
+            </label>
+        </div>
+        
+        <div class="form-group">
+            <label for="font-glow">
+                <input type="checkbox" id="font-glow"> 字体发光
+            </label>
+        </div>
+        
+        <div class="form-group">
+            <label for="watermark-text">专属水印：</label>
+            <input type="text" id="watermark-text" placeholder="输入水印文字...">
+        </div>
+        
+        <button id="generate-btn">生成带字幕的图片</button>
+        
+        <div id="result-container"></div>
+    </div>
+    
+    <script>
+        // 全局变量
+        let uploadedImage = null;
+        
+        // 初始化滑块显示
+        document.getElementById('font-size').addEventListener('input', function() {
+            document.getElementById('font-size-value').textContent = this.value + 'px';
+        });
+        
+        document.getElementById('caption-height').addEventListener('input', function() {
+            document.getElementById('caption-height-value').textContent = this.value + 'px';
+        });
+        
+        document.getElementById('opacity').addEventListener('input', function() {
+            document.getElementById('opacity-value').textContent = this.value;
+        });
+        
+        // 拖拽文件上传功能
+        const dropArea = document.getElementById('drop-area');
+        const fileInput = document.getElementById('image-upload');
+        
+        // 阻止默认拖拽行为
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        // 拖拽进入和离开时的样式变化
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea.addEventListener(eventName, highlight, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, unhighlight, false);
+        });
+        
+        function highlight() {
+            dropArea.classList.add('dragover');
+        }
+        
+        function unhighlight() {
+            dropArea.classList.remove('dragover');
+        }
+        
+        // 处理拖拽上传
+        dropArea.addEventListener('drop', handleDrop, false);
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            
+            if (files.length) {
+                handleFiles(files);
+            }
+        }
+        
+        // 点击拖拽区域也可以选择文件
+        dropArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        // 处理文件选择
+        fileInput.addEventListener('change', function() {
+            if (this.files.length) {
+                handleFiles(this.files);
+            }
+        });
+        
+        // 处理文件
+        function handleFiles(files) {
+            const file = files[0];
+            if (file && file.type.startsWith('image/')) {
+                // 显示文件名
+                const fileNameElement = document.getElementById('file-name');
+                fileNameElement.textContent = `已选择文件: ${file.name}`;
+                
+                // 显示删除按钮
+                const deleteBtn = document.getElementById('delete-file-btn');
+                deleteBtn.style.display = 'inline-block';
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        uploadedImage = img;
+                        const preview = document.getElementById('image-preview');
+                        preview.src = e.target.result;
+                        preview.style.display = 'block';
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                alert('请选择图片文件！');
+            }
+        }
+        
+        // 删除文件功能
+        document.getElementById('delete-file-btn').addEventListener('click', function() {
+            uploadedImage = null;
+            const fileNameElement = document.getElementById('file-name');
+            fileNameElement.textContent = '未选择任何文件';
+            
+            const deleteBtn = document.getElementById('delete-file-btn');
+            deleteBtn.style.display = 'none';
+            
+            const preview = document.getElementById('image-preview');
+            preview.style.display = 'none';
+            
+            const fileInput = document.getElementById('image-upload');
+            fileInput.value = '';
+        });
+        
+        // 生成按钮点击事件
+        document.getElementById('generate-btn').addEventListener('click', function() {
+            if (!uploadedImage) {
+                alert('请先上传图片！');
+                return;
+            }
+            
+            const captionText = document.getElementById('caption-text').value;
+            if (!captionText) {
+                alert('请输入字幕！');
+                return;
+            }
+            
+            // 按行分割字幕
+            const captions = captionText.trim().split('\n').filter(line => line.trim() !== '');
+            if (captions.length === 0) {
+                alert('请输入有效的字幕！');
+                return;
+            }
+            
+            // 生成带字幕的图片
+            generateCaptionImages(captions);
+        });
+        
+        // 生成带字幕的图片
+        function generateCaptionImages(captions) {
+            const resultContainer = document.getElementById('result-container');
+            resultContainer.innerHTML = ''; // 清空之前的结果
+            
+            // 获取用户设置
+            const fontFamily = document.getElementById('font-family').value;
+            const fontSize = parseInt(document.getElementById('font-size').value);
+            const captionHeight = parseInt(document.getElementById('caption-height').value);
+            const opacity = parseFloat(document.getElementById('opacity').value);
+            const watermarkText = document.getElementById('watermark-text').value.trim();
+            const fontColor = document.getElementById('font-color').value;
+            const fontBold = document.getElementById('font-bold').checked;
+            const fontGlow = document.getElementById('font-glow').checked;
+            
+            // 计算总高度 - 字幕区域会覆盖原图底部，所以总高度不变
+            const totalHeight = uploadedImage.height + captions.length * captionHeight;
+            
+            // 创建一个大的Canvas
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = uploadedImage.width;
+            canvas.height = totalHeight;
+            
+            // 绘制原始图片
+            ctx.drawImage(uploadedImage, 0, 0);
+            
+            // 为每条字幕绘制底部区域和文字
+            captions.forEach((caption, index) => {
+                // 第一条字幕覆盖在原图底部，后续字幕依次向下
+                const yOffset = uploadedImage.height - captionHeight + index * captionHeight;
+                
+                // 绘制原始图片底部区域作为背景（如果是第一条字幕，使用原图底部；否则使用前一个字幕区域的底部）
+                let startY, drawHeight;
+                if (index === 0) {
+                    startY = Math.max(0, uploadedImage.height - captionHeight);
+                    drawHeight = captionHeight;
+                } else {
+                    startY = Math.max(0, uploadedImage.height - 20);
+                    drawHeight = 20;
+                }
+                
+                // 绘制背景
+                ctx.drawImage(uploadedImage, 0, startY, canvas.width, drawHeight, 0, yOffset, canvas.width, captionHeight);
+                
+                // 绘制半透明黑色背景
+                ctx.fillStyle = `rgba(0, 0, 0, ${opacity})`;
+                ctx.fillRect(0, yOffset, canvas.width, captionHeight);
+                
+                // 绘制文字
+                const fontWeight = fontBold ? 'bold' : 'normal';
+                ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                // 如果有发光效果，先绘制发光
+                if (fontGlow) {
+                    ctx.shadowColor = fontColor;
+                    ctx.shadowBlur = 10;
+                    ctx.shadowOffsetX = 0;
+                    ctx.shadowOffsetY = 0;
+                }
+                
+                // 绘制文字
+                ctx.fillStyle = fontColor;
+                ctx.fillText(caption, canvas.width / 2, yOffset + captionHeight / 2);
+                
+                // 清除阴影效果
+                if (fontGlow) {
+                    ctx.shadowColor = 'transparent';
+                    ctx.shadowBlur = 0;
+                    ctx.shadowOffsetX = 0;
+                    ctx.shadowOffsetY = 0;
+                }
+            });
+            
+            // 添加水印
+            if (watermarkText) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.font = '16px Arial';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(watermarkText, canvas.width - 20, canvas.height - 20);
+            }
+            
+            // 将Canvas转换为图片
+            const img = document.createElement('img');
+            img.src = canvas.toDataURL('image/png');
+            img.style.maxWidth = '100%';
+            img.style.display = 'block';
+            
+            // 添加到结果容器
+            resultContainer.appendChild(img);
+        }
+    </script>
+</body>
+</html>
